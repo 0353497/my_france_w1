@@ -1,6 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/route_manager.dart';
+import 'package:image_gallery_saver_plus/image_gallery_saver_plus.dart';
 import 'package:my_france/services/json_reader.dart';
+import 'package:screenshot/screenshot.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 class TravelPage extends StatefulWidget {
@@ -15,6 +19,7 @@ class _TravelPageState extends State<TravelPage> {
   final TransformationController controller = TransformationController();
   bool ispainting = false;
   final List<Offset> drawnPoints = [];
+  final ScreenshotController screenshotController = ScreenshotController();
 
   @override
   void initState() {
@@ -33,57 +38,60 @@ class _TravelPageState extends State<TravelPage> {
         return Stack(
           children: [
             Positioned.fill(
-              child: InteractiveViewer(
-                transformationController: controller,
-                boundaryMargin: EdgeInsets.all(double.infinity),
-                minScale: 0.5,
-                maxScale: 4.0,
-                child: Stack(
-                  children: [
-                    Image.asset(
-                      "assets/location_image/map_paris_city.jpg",
-                      fit: BoxFit.contain,
-                    ),
+              child: Screenshot(
+                controller: screenshotController,
+                child: InteractiveViewer(
+                  transformationController: controller,
+                  boundaryMargin: EdgeInsets.all(double.infinity),
+                  minScale: 0.5,
+                  maxScale: 4.0,
+                  child: Stack(
+                    children: [
+                      Image.asset(
+                        "assets/location_image/map_paris_city.jpg",
+                        fit: BoxFit.contain,
+                      ),
 
-                    for (final marker in asyncSnapshot.data!)
-                      Positioned(
-                        left:
-                            marker["location_mark_x_y_of_map_image"][0]
-                                .toDouble() *
-                            .4,
-                        top:
-                            marker["location_mark_x_y_of_map_image"][1]
-                                .toDouble() *
-                            .3,
-                        child: IconButton(
-                          onPressed: () {
-                            Get.dialog(markerDialog(marker));
-                          },
-                          icon: Icon(
-                            Icons.location_pin,
-                            size: 48,
-                            color: Colors.orange,
+                      for (final marker in asyncSnapshot.data!)
+                        Positioned(
+                          left:
+                              marker["location_mark_x_y_of_map_image"][0]
+                                  .toDouble() *
+                              .4,
+                          top:
+                              marker["location_mark_x_y_of_map_image"][1]
+                                  .toDouble() *
+                              .3,
+                          child: IconButton(
+                            onPressed: () {
+                              Get.dialog(markerDialog(marker));
+                            },
+                            icon: Icon(
+                              Icons.location_pin,
+                              size: 48,
+                              color: Colors.orange,
+                            ),
+                          ),
+                        ),
+                      if (ispainting)
+                        Positioned.fill(
+                          child: GestureDetector(
+                            onPanUpdate: (details) {
+                              setState(() {
+                                drawnPoints.add(details.localPosition);
+                              });
+                            },
+                          ),
+                        ),
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: CustomPaint(
+                            painter: DrawnLine(drawnPoints: drawnPoints),
                           ),
                         ),
                       ),
-                    if (ispainting)
-                      Positioned.fill(
-                        child: GestureDetector(
-                          onPanUpdate: (details) {
-                            setState(() {
-                              drawnPoints.add(details.localPosition);
-                            });
-                          },
-                        ),
-                      ),
-                    IgnorePointer(
-                      child: Positioned.fill(
-                        child: CustomPaint(
-                          painter: DrawnLine(drawnPoints: drawnPoints),
-                        ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -99,7 +107,9 @@ class _TravelPageState extends State<TravelPage> {
             Align(
               alignment: Alignment(.95, .9),
               child: IconButton.filled(
-                onPressed: () {},
+                onPressed: () {
+                  _saveMapImage();
+                },
                 icon: Icon(Icons.download, size: 48),
               ),
             ),
@@ -217,6 +227,21 @@ class _TravelPageState extends State<TravelPage> {
         ),
       ),
     );
+  }
+
+  void _saveMapImage() async {
+    final image = await screenshotController.capture();
+    if (image != null) {
+      final result = await ImageGallerySaverPlus.saveImage(
+        Uint8List.fromList(image),
+      );
+      print(result);
+      if (result["isSuccess"]) {
+        Get.snackbar("succes", result.toString());
+      } else {
+        Get.snackbar("something went wrong", "result", colorText: Colors.red);
+      }
+    }
   }
 }
 
