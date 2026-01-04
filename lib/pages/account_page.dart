@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:my_france/providers/user_provider.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key});
@@ -16,7 +17,7 @@ class _AccountPageState extends State<AccountPage> {
   final TextEditingController passwordController = TextEditingController();
   final GlobalKey<FormState> formkey = GlobalKey();
   final AudioPlayer player = AudioPlayer();
-  bool isLoggedIn = false;
+  final UserProvider userProvider = Get.find<UserProvider>();
 
   @override
   void initState() {
@@ -51,74 +52,97 @@ Vivamus quis nisl eget purus gravida tincidunt sit amet vitae est. Vivamus urna 
 Interdum et malesuada fames ac ante ipsum primis in faucibus. Donec eget elementum nisi. Nunc eget elit nec lacus imperdiet mattis. Aenean euismod et felis et venenatis. Nunc auctor luctus lectus, sed cursus risus consectetur feugiat. Donec porttitor odio eget sapien viverra, in egestas nisl tincidunt. Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas. Aliquam semper nisi at felis semper porttitor. Integer pulvinar ipsum euismod erat imperdiet, in cursus metus eleifend.
 
 """;
-    return Row(
-      children: [
-        Expanded(child: isLoggedIn ? endLogingLeft() : startLoginLeft()),
-        Expanded(
-          child: isLoggedIn
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "My Favorites",
-                      style: TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          spacing: 12,
-                          children: [
-                            for (int index = 0; index < 10; index++)
-                              SizedBox(
-                                height: 200,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text("Nice trip to paris"),
-                                    Row(
-                                      spacing: 12,
-                                      children: [
-                                        Text("Liam"),
-                                        Text(
-                                          DateFormat(
-                                            "MMM d, y HH:mm a",
-                                          ).format(DateTime(2026, 1, index)),
-                                        ),
-                                      ],
-                                    ),
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            data,
-                                            maxLines: 4,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                        Image.asset(
-                                          "assets/location_image/scene_${(index) % 11 + 1}.jpg",
-                                          fit: BoxFit.cover,
-                                          width: 100,
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                          ],
+    return Obx(
+      () => Row(
+        children: [
+          Expanded(
+            child: userProvider.isLoggedIn.value
+                ? endLogingLeft()
+                : startLoginLeft(),
+          ),
+          Expanded(
+            child: userProvider.isLoggedIn.value
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "My Favorites",
+                        style: TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
-                    ),
-                  ],
-                )
-              : startLoginRight(),
-        ),
-      ],
+                      Expanded(
+                        child: Obx(
+                          () => userProvider.favorites.isEmpty
+                              ? Center(
+                                  child: Text(
+                                    "No favorites yet. Go to Diaries to add some!",
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      color: Colors.grey,
+                                    ),
+                                  ),
+                                )
+                              : SingleChildScrollView(
+                                  child: Column(
+                                    spacing: 12,
+                                    children: [
+                                      for (int index in userProvider.favorites)
+                                        SizedBox(
+                                          height: 200,
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text("Nice trip to paris $index"),
+                                              Row(
+                                                spacing: 12,
+                                                children: [
+                                                  Text("Liam"),
+                                                  Text(
+                                                    DateFormat(
+                                                      "MMM d, y HH:mm a",
+                                                    ).format(
+                                                      DateTime(2026, 1, index),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment
+                                                        .spaceBetween,
+                                                children: [
+                                                  Flexible(
+                                                    child: Text(
+                                                      data,
+                                                      maxLines: 4,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                  Image.asset(
+                                                    "assets/location_image/scene_${(index) % 11 + 1}.jpg",
+                                                    fit: BoxFit.cover,
+                                                    width: 100,
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
+                  )
+                : startLoginRight(),
+          ),
+        ],
+      ),
     );
   }
 
@@ -130,32 +154,32 @@ Interdum et malesuada fames ac ante ipsum primis in faucibus. Donec eget element
         spacing: 16,
         children: [
           Icon(Icons.account_circle_outlined),
-          Text(emailController.value.text.split('@')[0]),
+          Obx(() => Text(userProvider.username.value)),
           ElevatedButton(
             onPressed: () {
-              setState(() {
-                isLoggedIn = false;
-              });
+              userProvider.logout();
             },
             child: Text("Sign out"),
           ),
           Text("to change the other account"),
-          Container(
-            width: 100,
-            height: 100,
-            color: Colors.blue,
-            child: Center(
-              child: Column(
-                spacing: 12,
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Text(
-                    "10",
-                    style: TextStyle(color: Colors.white, fontSize: 24),
-                  ),
-                  Text("Favorites", style: TextStyle(color: Colors.white)),
-                ],
+          Obx(
+            () => Container(
+              width: 100,
+              height: 100,
+              color: Colors.blue,
+              child: Center(
+                child: Column(
+                  spacing: 12,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text(
+                      "${userProvider.favorites.length}",
+                      style: TextStyle(color: Colors.white, fontSize: 24),
+                    ),
+                    Text("Favorites", style: TextStyle(color: Colors.white)),
+                  ],
+                ),
               ),
             ),
           ),
@@ -224,9 +248,7 @@ Interdum et malesuada fames ac ante ipsum primis in faucibus. Donec eget element
               if (formkey.currentState?.validate() ?? false) {
                 await player.play();
                 print("playing");
-                setState(() {
-                  isLoggedIn = true;
-                });
+                userProvider.login(emailController.text);
               }
             },
             child: Text("Sign in/up"),

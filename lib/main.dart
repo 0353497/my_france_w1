@@ -3,9 +3,11 @@ import 'package:get/get.dart';
 import 'package:my_france/pages/account_page.dart';
 import 'package:my_france/pages/home_page.dart';
 import 'package:my_france/pages/travel_page.dart';
+import 'package:my_france/providers/user_provider.dart';
 
 void main() {
   runApp(const MainApp());
+  Get.put<UserProvider>(UserProvider());
 }
 
 class MainApp extends StatefulWidget {

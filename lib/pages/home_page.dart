@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:my_france/providers/user_provider.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -14,6 +15,7 @@ class _HomePageState extends State<HomePage> {
   Widget? leftWidget;
   Widget? rightWidget;
   int seletedCard = -1;
+  final UserProvider userProvider = Get.find<UserProvider>();
 
   @override
   void initState() {
@@ -104,11 +106,30 @@ class _HomePageState extends State<HomePage> {
 
               Align(
                 alignment: Alignment.topRight,
-                child: IconButton(
-                  onPressed: () {
-                    Get.snackbar("Please sign in", "");
-                  },
-                  icon: Icon(Icons.star_outline),
+                child: Obx(
+                  () => IconButton(
+                    onPressed: () {
+                      if (userProvider.isLoggedIn.value) {
+                        userProvider.toggleFavorite(index);
+                        Get.snackbar(
+                          userProvider.isFavorite(index)
+                              ? "Added to favorites"
+                              : "Removed from favorites",
+                          "Nice trip in paris $index",
+                        );
+                      } else {
+                        Get.snackbar("Please sign in", "");
+                      }
+                    },
+                    icon: Icon(
+                      userProvider.isFavorite(index)
+                          ? Icons.star
+                          : Icons.star_outline,
+                      color: userProvider.isFavorite(index)
+                          ? Colors.amber
+                          : null,
+                    ),
+                  ),
                 ),
               ),
             ],
