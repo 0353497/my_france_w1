@@ -13,6 +13,8 @@ class TravelPage extends StatefulWidget {
 class _TravelPageState extends State<TravelPage> {
   late Future<List> markers;
   final TransformationController controller = TransformationController();
+  bool ispainting = false;
+  final List<Offset> drawnPoints = [];
 
   @override
   void initState() {
@@ -42,6 +44,7 @@ class _TravelPageState extends State<TravelPage> {
                       "assets/location_image/map_paris_city.jpg",
                       fit: BoxFit.contain,
                     ),
+
                     for (final marker in asyncSnapshot.data!)
                       Positioned(
                         left:
@@ -54,106 +57,7 @@ class _TravelPageState extends State<TravelPage> {
                             .3,
                         child: IconButton(
                           onPressed: () {
-                            Get.dialog(
-                              Dialog(
-                                child: SizedBox(
-                                  width: Get.width / 3 * 2,
-                                  height: Get.height / 5 * 4,
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(16.0),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                marker["location_name"],
-                                                style: TextStyle(
-                                                  fontSize: 20,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                            ),
-                                            IconButton(
-                                              onPressed: () => Get.back(),
-                                              icon: Icon(Icons.close),
-                                            ),
-                                          ],
-                                        ),
-                                        SizedBox(height: 16),
-                                        Expanded(
-                                          child: Row(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Expanded(
-                                                child: SingleChildScrollView(
-                                                  child: Column(
-                                                    children: [
-                                                      Text(
-                                                        marker["location_introduction"],
-                                                      ),
-                                                      SizedBox(height: 16),
-                                                      TextButton(
-                                                        onPressed: () async {
-                                                          final url =
-                                                              "geo:0,0?q=${Uri.encodeComponent(marker["location_name"])}";
-                                                          final canLaunch =
-                                                              await canLaunchUrlString(
-                                                                url,
-                                                              );
-                                                          if (canLaunch) {
-                                                            await launchUrlString(
-                                                              url,
-                                                              mode: LaunchMode
-                                                                  .externalApplication,
-                                                            );
-                                                          } else {
-                                                            await launchUrlString(
-                                                              "https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(marker["location_name"])}",
-                                                            );
-                                                          }
-                                                        },
-                                                        child: Text("Go Now!"),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              ),
-                                              SizedBox(width: 16),
-                                              Expanded(
-                                                child: Column(
-                                                  children: [
-                                                    Expanded(
-                                                      flex: 2,
-                                                      child: Image.asset(
-                                                        width: double.maxFinite,
-                                                        "assets/location_image/${marker["location_scene_image"]}",
-                                                        fit: BoxFit.cover,
-                                                      ),
-                                                    ),
-                                                    SizedBox(height: 8),
-                                                    Expanded(
-                                                      child: Image.asset(
-                                                        "assets/location_image/${marker["location_map_image"]}",
-                                                        fit: BoxFit.cover,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
+                            Get.dialog(markerDialog(marker));
                           },
                           icon: Icon(
                             Icons.location_pin,
@@ -162,6 +66,23 @@ class _TravelPageState extends State<TravelPage> {
                           ),
                         ),
                       ),
+                    if (ispainting)
+                      Positioned.fill(
+                        child: GestureDetector(
+                          onPanUpdate: (details) {
+                            setState(() {
+                              drawnPoints.add(details.localPosition);
+                            });
+                          },
+                        ),
+                      ),
+                    IgnorePointer(
+                      child: Positioned.fill(
+                        child: CustomPaint(
+                          painter: DrawnLine(drawnPoints: drawnPoints),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -186,7 +107,16 @@ class _TravelPageState extends State<TravelPage> {
             Align(
               alignment: Alignment(.95, .7),
               child: IconButton.filled(
-                onPressed: () {},
+                style: ButtonStyle(
+                  backgroundColor: WidgetStatePropertyAll(
+                    ispainting ? Colors.blue : Colors.grey,
+                  ),
+                ),
+                onPressed: () {
+                  setState(() {
+                    ispainting = !ispainting;
+                  });
+                },
                 icon: Icon(Icons.draw, size: 48),
               ),
             ),
@@ -194,5 +124,123 @@ class _TravelPageState extends State<TravelPage> {
         );
       },
     );
+  }
+
+  Dialog markerDialog(marker) {
+    return Dialog(
+      child: SizedBox(
+        width: Get.width / 3 * 2,
+        height: Get.height / 5 * 4,
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      marker["location_name"],
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Get.back(),
+                    icon: Icon(Icons.close),
+                  ),
+                ],
+              ),
+              SizedBox(height: 16),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          children: [
+                            Text(marker["location_introduction"]),
+                            SizedBox(height: 16),
+                            TextButton(
+                              onPressed: () async {
+                                final url =
+                                    "geo:0,0?q=${Uri.encodeComponent(marker["location_name"])}";
+                                final canLaunch = await canLaunchUrlString(url);
+                                if (canLaunch) {
+                                  await launchUrlString(
+                                    url,
+                                    mode: LaunchMode.externalApplication,
+                                  );
+                                } else {
+                                  await launchUrlString(
+                                    "https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(marker["location_name"])}",
+                                  );
+                                }
+                              },
+                              child: Text("Go Now!"),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          Expanded(
+                            flex: 2,
+                            child: Image.asset(
+                              width: double.maxFinite,
+                              "assets/location_image/${marker["location_scene_image"]}",
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          SizedBox(height: 8),
+                          Expanded(
+                            child: Image.asset(
+                              "assets/location_image/${marker["location_map_image"]}",
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class DrawnLine extends CustomPainter {
+  final List<Offset> drawnPoints;
+
+  DrawnLine({super.repaint, required this.drawnPoints});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Paint paint = Paint()
+      ..color = Colors.red
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4;
+    ;
+    final Path path = Path();
+    for (var offset in drawnPoints) {
+      path.lineTo(offset.dx, offset.dy);
+    }
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) {
+    return false;
   }
 }
