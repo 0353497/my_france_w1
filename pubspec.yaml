@@ -15,6 +15,7 @@ dependencies:
   url_launcher: ^6.3.2
   image_gallery_saver_plus: ^4.0.1
   screenshot: ^3.0.0
+  webview_flutter: ^4.13.0
 
 dev_dependencies:
   flutter_test:

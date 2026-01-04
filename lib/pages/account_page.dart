@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:my_france/providers/user_provider.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key});
@@ -254,8 +255,42 @@ Interdum et malesuada fames ac ante ipsum primis in faucibus. Donec eget element
             child: Text("Sign in/up"),
           ),
           TextButton(
-            onPressed: () {
-              Get.dialog(Dialog(child: Text("terms")));
+            onPressed: () async {
+              try {
+                final WebViewController webViewController = WebViewController()
+                  ..setJavaScriptMode(JavaScriptMode.unrestricted)
+                  ..setBackgroundColor(const Color(0x00000000))
+                  ..setNavigationDelegate(
+                    NavigationDelegate(
+                      onProgress: (int progress) {},
+                      onPageStarted: (String url) {},
+                      onPageFinished: (String url) {},
+                      onWebResourceError: (WebResourceError error) {
+                        print('WebView error: ${error.description}');
+                      },
+                    ),
+                  )
+                  ..loadRequest(
+                    Uri.http("152.70.59.133:3000", "/api/user-agreement"),
+                  );
+
+                Get.dialog(
+                  Dialog(
+                    child: SizedBox(
+                      height: Get.height / 2,
+                      width: Get.width / 3 * 2,
+                      child: WebViewWidget(controller: webViewController),
+                    ),
+                  ),
+                );
+              } catch (e) {
+                print('Error loading WebView: $e');
+                Get.snackbar(
+                  'Error',
+                  'Unable to load user agreement. Please try again.',
+                  snackPosition: SnackPosition.BOTTOM,
+                );
+              }
             },
             child: Text(
               "READ USER AGREEMENT",
